@@ -16,6 +16,14 @@
  * tests/queueContext.test.jsx і tests/QueueProvider.test.jsx.
  */
 
+import { createContext } from 'react'
+
+/** { queue, canUndo, canRedo } з найближчого провайдера. */
+export const QueueContext = createContext(null)
+
+/** dispatch ред'юсера черги з найближчого провайдера. */
+export const QueueDispatchContext = createContext(null)
+
 /** { queue, canUndo, canRedo } з найближчого QueueProvider. */
 export function useQueue() {
   throw new Error('Not implemented: useQueue')
