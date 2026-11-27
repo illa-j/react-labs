@@ -1,31 +1,28 @@
-import { useReducer } from 'react'
+import { useState } from 'react'
+import { createStore } from 'zustand/vanilla'
 import { loadOrders } from '../data/orders.js'
-import { QueueContext, QueueDispatchContext } from './queueContext.js'
+import { QueueStoreContext } from './queueContext.js'
 import { createInitialState, queueReducer } from './queueReducer.js'
 import { createHistory, withUndo } from './withUndo.js'
 
-// Створюється один раз, під час імпорту: у кожному рендері провайдер
-// отримує той самий ред'юсер.
+// Створюється один раз, під час імпорту: у кожному сховищі провайдер
+// використовує той самий ред'юсер.
 const undoableQueue = withUndo(queueReducer)
 
 /**
- * Зберігає чергу замовлень і надає її компонентам через контексти.
- * children створює App, тому зміна черги не рендерить їх усі.
+ * Створює одне сховище Zustand на кожен провайдер і передає його через
+ * контекст. Сховище живе, поки провайдер на сторінці.
  */
 export default function QueueProvider({ children }) {
-  const [history, dispatch] = useReducer(undoableQueue, null, () =>
-    createHistory(createInitialState(loadOrders())),
+  const [store] = useState(() =>
+    createStore((set) => ({
+      history: createHistory(createInitialState(loadOrders())),
+      dispatch: (action) =>
+        set((state) => ({
+          history: undoableQueue(state.history, action),
+        })),
+    })),
   )
 
-  return (
-    <QueueContext
-      value={{
-        queue: history.present,
-        canUndo: history.past.length > 0,
-        canRedo: history.future.length > 0,
-      }}
-    >
-      <QueueDispatchContext value={dispatch}>{children}</QueueDispatchContext>
-    </QueueContext>
-  )
+  return <QueueStoreContext value={store}>{children}</QueueStoreContext>
 }

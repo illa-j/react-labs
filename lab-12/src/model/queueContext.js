@@ -1,36 +1,41 @@
 /**
- * Контексти черги замовлень і хуки, які їх читають.
+ * Сховище черги замовлень і хуки, які читають його через селектори.
  *
- * QueueContext          { queue, canUndo, canRedo }
- * QueueDispatchContext  dispatch ред'юсера черги
- *
- * Компоненти читають контексти лише через useQueue і useQueueDispatch:
- * так видно, чого компоненту бракує, коли він рендериться не всередині
- * <QueueProvider>.
+ * QueueStoreContext передає саме сховище Zustand, а не стан. Компоненти
+ * не знають про сховище: вони викликають useQueue і useQueueDispatch.
  */
 
 import { createContext, use } from 'react'
+import { useStore } from 'zustand'
+import { useShallow } from 'zustand/react/shallow'
 
-/** { queue, canUndo, canRedo } з найближчого провайдера. */
-export const QueueContext = createContext(null)
+/** Сховище, яке створює QueueProvider. */
+export const QueueStoreContext = createContext(null)
 
-/** dispatch ред'юсера черги з найближчого провайдера. */
-export const QueueDispatchContext = createContext(null)
+function useQueueStore(hookName) {
+  const store = use(QueueStoreContext)
+  if (store === null) {
+    throw new Error(`${hookName} must be used within a QueueProvider`)
+  }
+  return store
+}
+
+// Селектор щоразу повертає новий об'єкт, тому useShallow порівнює його
+// поля, а не посилання на об'єкт.
+const selectQueue = (state) => ({
+  queue: state.history.present,
+  canUndo: state.history.past.length > 0,
+  canRedo: state.history.future.length > 0,
+})
 
 /** { queue, canUndo, canRedo } з найближчого QueueProvider. */
 export function useQueue() {
-  const queue = use(QueueContext)
-  if (queue === null) {
-    throw new Error('useQueue must be used within a QueueProvider')
-  }
-  return queue
+  const store = useQueueStore('useQueue')
+  return useStore(store, useShallow(selectQueue))
 }
 
 /** dispatch ред'юсера черги з найближчого QueueProvider. */
 export function useQueueDispatch() {
-  const dispatch = use(QueueDispatchContext)
-  if (dispatch === null) {
-    throw new Error('useQueueDispatch must be used within a QueueProvider')
-  }
-  return dispatch
+  const store = useQueueStore('useQueueDispatch')
+  return useStore(store, (state) => state.dispatch)
 }
