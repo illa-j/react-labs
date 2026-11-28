@@ -1,14 +1,15 @@
-import { Link, NavLink, Outlet } from 'react-router'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { signOut, useUser } from '../shared/auth/session.js'
 
 // Шапка сайту над кожною сторінкою. Link і NavLink змінюють адресу без
 // перезавантаження, а Outlet показує сторінку поточного маршруту.
 export default function RootLayout() {
+  const navigate = useNavigate()
   const user = useUser()
 
   function handleSignOut() {
     signOut()
-    // §4.6: після виходу — перехід на «Афішу».
+    navigate('/')
   }
 
   return (
