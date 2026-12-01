@@ -1,42 +1,44 @@
 // Хуки даних вкладки TanStack Query: useQuery і useMutation (§4.6, §4.7).
-// Що повертає кожен хук, описано в useApi.js.
-//
-// Стартовий проєкт: заготовки. Кожна повертає помилку, тож сторінки цієї
-// вкладки показують «Не вдалося завантажити дані» з її повідомленням.
-
-function notWritten(section) {
-  return {
-    data: undefined,
-    isPending: false,
-    isError: true,
-    error: new Error(`Вкладку TanStack Query ще не написано (${section})`),
-    refetch: () => {},
-  }
-}
+// Що повертає кожен хук, описано в useApi.js. Запити й ключі описані в
+// queries.js.
+import { useQuery } from '@tanstack/react-query'
+import { useUser } from '../auth/session.js'
+import {
+  daySessionsQuery,
+  movieQuery,
+  movieSessionsQuery,
+  moviesQuery,
+  sessionQuery,
+  ticketsQuery,
+} from './queries.js'
 
 export function useMovies() {
-  return notWritten('§4.6')
+  return useQuery(moviesQuery())
 }
 
-export function useMovie() {
-  return notWritten('§4.6')
+export function useMovie(movieId) {
+  return useQuery(movieQuery(movieId))
 }
 
-export function useMovieSessions() {
-  return notWritten('§4.6')
+export function useMovieSessions(movieId) {
+  return useQuery(movieSessionsQuery(movieId))
 }
 
-export function useDaySessions() {
-  return notWritten('§4.6')
+export function useDaySessions(day) {
+  return useQuery(daySessionsQuery(day))
 }
 
 export function useTickets() {
-  return notWritten('§4.6')
+  const user = useUser()
+  return useQuery(ticketsQuery(user?.email))
 }
 
-export function useBooking() {
+// Бронювання — §4.7: до нього поле book лишається заготовкою.
+export function useBooking(sessionId) {
+  const session = useQuery(sessionQuery(sessionId))
+
   return {
-    session: notWritten('§4.6'),
+    session,
     book: { mutate: () => {}, isPending: false, isError: false, error: null },
   }
 }
