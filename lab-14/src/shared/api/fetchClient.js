@@ -18,11 +18,54 @@
 //   Запит гостя такого заголовка не має;
 // - post надсилає body як JSON із заголовком
 //   Content-Type: application/json.
+import { getToken } from '../auth/session.js'
+import { HttpError } from './HttpError.js'
+
+// Заголовок Authorization є лише в запиті користувача, який увійшов.
+function authHeaders() {
+  const token = getToken()
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
+// Тіло помилки читаємо з JSON, лише коли сервер справді надіслав JSON:
+// інакше сторінка показала б HTML-сторінку помилки як повідомлення.
+async function readErrorBody(response) {
+  const type = response.headers.get('Content-Type')
+  return type?.includes('application/json') ? response.json() : null
+}
+
+async function request(path, { method, body, signal } = {}) {
+  const headers = { Accept: 'application/json', ...authHeaders() }
+  const init = { method, headers, signal }
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json'
+    init.body = JSON.stringify(body)
+  }
+
+  let response
+  try {
+    response = await fetch(`/api${path}`, init)
+  } catch (error) {
+    // Скасування — не помилка запиту: застосунок сам скасував його, тож
+    // віддаємо помилку fetch далі без змін.
+    if (signal?.aborted) throw error
+    throw new HttpError(0, 'Сервер недоступний')
+  }
+
+  if (!response.ok) {
+    const data = await readErrorBody(response)
+    const message = data?.message ?? `Помилка ${response.status}`
+    throw new HttpError(response.status, message, data)
+  }
+
+  return response.json()
+}
+
 export const fetchClient = {
-  async get() {
-    throw new Error('Not implemented: fetchClient.get')
+  get(path, options) {
+    return request(path, { ...options, method: 'GET' })
   },
-  async post() {
-    throw new Error('Not implemented: fetchClient.post')
+  post(path, body, options) {
+    return request(path, { ...options, method: 'POST', body })
   },
 }
