@@ -7,9 +7,13 @@ import './index.css'
 // запити до /api не було б кому відповісти. Потім <App /> рендериться в
 // елемент #root.
 async function start() {
+  const rootElement = document.getElementById('root')
+  if (rootElement === null) {
+    throw new Error('Не знайдено елемент #root')
+  }
   const { startServer } = await import('../server/browser')
   await startServer()
-  createRoot(document.getElementById('root')).render(
+  createRoot(rootElement).render(
     <StrictMode>
       <App />
     </StrictMode>,
